@@ -112,12 +112,17 @@ export function SharingSettings() {
   const [tailscaleClicked, setTailscaleUrl] = useState<string | null>(null);
   const tailscaleUrl = tailscaleClicked ?? tailscale.data?.serving_url ?? '';
   const [tailscaleNote, setTailscaleNote] = useState('');
-  const [qrCodes, setQrCodes] = useState<Record<string, string>>({});
+  const [qrSnapshot, setQrSnapshot] = useState<{
+    state: NetworkState;
+    codes: Record<string, string>;
+  } | null>(null);
+  // Never display a code from a previous PIN, port or address snapshot.
+  const qrCodes = qrSnapshot?.state === network.data ? qrSnapshot?.codes : undefined;
 
   useEffect(() => {
     const state = network.data;
     if (!state?.enabled || !state.pin || !state.share_port) {
-      setQrCodes({});
+      setQrSnapshot(null);
       return;
     }
     let active = true;
@@ -131,10 +136,10 @@ export function SharingSettings() {
       ),
     )
       .then((entries) => {
-        if (active) setQrCodes(Object.fromEntries(entries));
+        if (active) setQrSnapshot({ state, codes: Object.fromEntries(entries) });
       })
       .catch(() => {
-        if (active) setQrCodes({});
+        if (active) setQrSnapshot(null);
       });
     return () => {
       active = false;
@@ -304,9 +309,9 @@ export function SharingSettings() {
                       <ExternalAction url={url} label={t('network.open_in_browser')} />
                     </div>
                   </div>
-                  {qrCodes[address] && (
+                  {qrCodes?.[address] && (
                     <img
-                      src={qrCodes[address]}
+                      src={qrCodes?.[address]}
                       alt={t('network.qr_alt', { ip: address })}
                       className="mx-auto mt-3 size-28 rounded-lg bg-white p-1"
                     />

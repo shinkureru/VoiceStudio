@@ -315,3 +315,21 @@ it('does not offer to enable LAN sharing while its current state is unknown', as
   await waitFor(() => expect(screen.getByRole('button', { name: 'network.share_on_network' })).toBeEnabled());
   expect(mock.api).not.toHaveBeenCalledWith('/system/network/enable', { method: 'POST' });
 });
+
+it('does not publish a late QR result after sharing stops', async () => {
+  let resolveQr!: (value: string) => void;
+  mock.qr.mockImplementationOnce(() => new Promise<string>((resolve) => { resolveQr = resolve; }));
+  renderSettings();
+  const share = await screen.findByRole('button', { name: 'network.share_on_network' });
+  await waitFor(() => expect(share).toBeEnabled());
+  fireEvent.click(share);
+  fireEvent.click(screen.getByRole('button', { name: 'network.enable' }));
+  await waitFor(() => expect(mock.qr).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole('button', { name: 'network.stop_sharing' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'network.share_on_network' })).toBeEnabled());
+  resolveQr('data:image/png;base64,old');
+  await waitFor(() => expect(screen.queryByRole('img', { name: 'network.qr_alt' })).toBeNull());
+  fireEvent.click(screen.getByRole('button', { name: 'network.share_on_network' }));
+  fireEvent.click(screen.getByRole('button', { name: 'network.enable' }));
+  expect(await screen.findByRole('img', { name: 'network.qr_alt' })).toHaveAttribute('src', 'data:image/png;base64,qr');
+});
