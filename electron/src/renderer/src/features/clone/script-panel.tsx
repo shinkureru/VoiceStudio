@@ -10,7 +10,7 @@ import {
   FileUpIcon,
   SparklesIcon,
 } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -42,6 +42,8 @@ export function ScriptPanel({
   const [insertOpen, setInsertOpen] = useState(false);
   const [pasting, setPasting] = useState(false);
   const menuId = useId();
+  const countId = useId();
+  const characters = useMemo(() => Array.from(text).length, [text]);
 
   useEffect(() => {
     if (!insertOpen && !pasteOpen) return;
@@ -146,12 +148,12 @@ export function ScriptPanel({
   return (
     <section className="flex min-h-64 flex-1 flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <SectionLabel>
             <AlignLeftIcon aria-hidden="true" />
             {t('clone.text_label')}
           </SectionLabel>
-          <div className="flex items-center gap-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
             <input
               ref={importRef}
               type="file"
@@ -367,7 +369,9 @@ export function ScriptPanel({
               : t('clone.prompt_placeholder')
           }
           aria-label={t('clone.text_label')}
-          className="min-h-32 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-3 leading-[var(--text-editor--line-height)] text-[length:var(--text-editor)] shadow-none ring-0 placeholder:text-muted-foreground focus-visible:ring-0 md:text-[length:var(--text-editor)] md:leading-[var(--text-editor--line-height)] dark:bg-transparent"
+          aria-describedby={countId}
+          dir="auto"
+          className="min-h-32 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-3 leading-[var(--text-editor--line-height)] text-[length:var(--text-editor)] shadow-none ring-0 placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/60 md:text-[length:var(--text-editor)] md:leading-[var(--text-editor--line-height)] dark:bg-transparent"
           onKeyDown={(event) => {
             if (event.altKey && event.key === '/') {
               event.preventDefault();
@@ -377,8 +381,8 @@ export function ScriptPanel({
           spellCheck
         />
         <div className="flex justify-end">
-          <span className="text-[length:var(--text-label)] text-muted-foreground tabular-nums">
-            {t('clone.characters', { count: text.length })}
+          <span id={countId} className="text-[length:var(--text-label)] text-muted-foreground tabular-nums">
+            {t('clone.characters', { count: characters })}
           </span>
         </div>
       </div>
