@@ -38,6 +38,19 @@ jobs:
         run: bun run build:web
       - name: Verify web entry point
         run: test -s frontend/dist/index.html
+      - name: Record build provenance and checksums
+        shell: bash
+        run: |
+          mkdir -p custom-studio-build-info
+          printf 'commit=%s\nworkflow_run=%s\nnode=%s\nbun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$(node --version)" "$(bun --version)" > custom-studio-build-info/build.txt
+          (cd frontend/dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > custom-studio-build-info/SHA256SUMS.txt
+      - name: Upload build provenance
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: custom-studio-build-info
+          path: custom-studio-build-info/
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload web build for review
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

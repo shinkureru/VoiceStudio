@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   saveExport: vi.fn(async () => ({ canceled: true })),
+  saveLocalFile: vi.fn(async () => ({ canceled: true })),
   bridge: { files: { revealPath: vi.fn() } } as object | null,
 }));
 
@@ -12,6 +13,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('./bridge', () => ({ getBridge: () => mocks.bridge }));
 vi.mock('@/lib/export-history', () => ({ saveExport: mocks.saveExport }));
+vi.mock('@/lib/local-export', () => ({ saveLocalFile: mocks.saveLocalFile }));
 
 import { audioMp3Url } from '@/lib/api/client';
 import { SaveAudioButton } from './save-audio-button';
@@ -68,4 +70,16 @@ it('only derives an MP3 URL for backend renders', () => {
   expect(audioMp3Url('ab12cd34.wav')).toMatch(/\/audio\/ab12cd34\.mp3$/);
   expect(audioMp3Url('../secret.wav')).toBeUndefined();
   expect(audioMp3Url('ab12cd34.flac')).toBeUndefined();
+});
+
+it.each([true, false])('saves an in-memory WAV with no backend path (desktop=%s)', async (desktop) => {
+  if (!desktop) mocks.bridge = null;
+  const blob = new Blob(['wav-fixture'], { type: 'audio/wav' });
+  render(<SaveAudioButton blob={blob} suggestedName="generated.wav" />);
+  const button = screen.getByRole('button', { name: 'clone.download' });
+  expect(button).toBeEnabled();
+  expect(screen.queryByRole('button', { name: 'clone.download_format' })).toBeNull();
+  fireEvent.click(button);
+  await waitFor(() => expect(mocks.saveLocalFile).toHaveBeenCalledWith(blob, 'generated.wav'));
+  expect(mocks.saveExport).not.toHaveBeenCalled();
 });
