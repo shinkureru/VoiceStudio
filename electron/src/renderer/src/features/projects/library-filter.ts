@@ -32,3 +32,11 @@ export function countByFilter(kinds: readonly LibraryKind[]): Record<Filter, num
   }
   return counts;
 }
+
+/** Match all search terms against visible project metadata without changing scope. */
+export function matchesLibrarySearch(row: { name: string; subtitle: string }, query: string): boolean {
+  const normalize = (value: string) => value.normalize('NFKC').toLowerCase().trim();
+  const terms = normalize(query).split(/\s+/).filter(Boolean);
+  const haystack = normalize(row.name + ' ' + row.subtitle);
+  return terms.every((term) => haystack.includes(term));
+}

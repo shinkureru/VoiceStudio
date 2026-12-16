@@ -91,8 +91,8 @@ export function ProjectsToolbar({
 }: ProjectsToolbarProps) {
   return (
     <>
-      <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[min(100%,12rem)] flex-1">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
@@ -107,6 +107,19 @@ export function ProjectsToolbar({
             }}
           />
         </div>
+        {search && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setSearch('');
+              setSelected(new Set());
+              searchInput.current?.focus();
+            }}
+          >
+            {t('languagePicker.clearSearch')}
+          </Button>
+        )}
         <div className="flex rounded-lg border border-border/50 bg-muted/20 p-0.5">
           <Button
             size="icon-sm"
@@ -208,18 +221,7 @@ export function ProjectsToolbar({
                 )
           }
         >
-          {search.trim() ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setSearch('');
-                searchInput.current?.focus();
-              }}
-            >
-              {t('languagePicker.clearSearch')}
-            </Button>
-          ) : (
+          {search.trim() ? null : (
             EMPTY_DESTINATIONS[filter].map(({ to, label }) => (
               <Link key={to} to={to} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
                 {t(label)}
