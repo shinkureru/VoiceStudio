@@ -137,6 +137,9 @@ jobs:
           mkdir -p custom-preview-info
           printf 'commit=%s\nrun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > custom-preview-info/build.txt
           (cd electron/release && sha256sum VoiceStudio-*-win-x64.exe) > custom-preview-info/SHA256SUMS.txt
+      - name: Verify installer checksum using Windows PowerShell
+        shell: pwsh
+        run: ./scripts/custom-studio/Verify-Preview.ps1 -InstallerDirectory electron/release -ChecksumFile custom-preview-info/SHA256SUMS.txt
       - name: Save installers and updater metadata for review
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
