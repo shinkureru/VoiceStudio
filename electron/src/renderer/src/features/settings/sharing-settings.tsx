@@ -379,7 +379,7 @@ export function SharingSettings() {
           </div>
         )}
         {(network.isError || networkError) && (
-          <div role="alert" className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm text-destructive">
+          <div role="alert" data-testid="lan-sharing-error" className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm text-destructive">
             <span>{networkError || t('common.error')}</span>
             {network.isError && (
               <Button size="sm" variant="outline" disabled={network.isFetching} onClick={() => void network.refetch()}>

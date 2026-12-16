@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => {
     writeFileSync: vi.fn((_path: string, data: string) => {
       disk.file = data;
     }),
-    existsSync: vi.fn((_path: string) => true),
+    existsSync: vi.fn((path: string) => !String(path).endsWith('custom-studio-preview.json')),
   };
   const autoUpdater = {
     autoDownload: true,
@@ -150,10 +150,23 @@ describe('DesktopUpdater', () => {
     mocks.autoUpdater.disableDifferentialDownload = false;
     vi.clearAllMocks();
     mocks.fs.existsSync.mockReset();
-    mocks.fs.existsSync.mockReturnValue(true);
+    mocks.fs.existsSync.mockImplementation((path: string) => !String(path).endsWith('custom-studio-preview.json'));
     mocks.autoUpdater.checkForUpdates.mockResolvedValue(undefined);
     mocks.autoUpdater.downloadUpdate.mockResolvedValue(undefined);
     mocks.trusted.mockReturnValue(true);
+  });
+
+  test('never checks or downloads the upstream update for a marked fork preview', async () => {
+    mocks.fs.existsSync.mockReturnValue(true);
+    const updater = new DesktopUpdater();
+    expect(updater.snapshot()).toMatchObject({ status: 'unsupported', unsupportedReason: 'no-update-config' });
+    await updater.check();
+    await updater.download();
+    updater.install();
+    expect(mocks.autoUpdater.setFeedURL).not.toHaveBeenCalled();
+    expect(mocks.autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+    expect(mocks.autoUpdater.downloadUpdate).not.toHaveBeenCalled();
+    expect(mocks.autoUpdater.quitAndInstall).not.toHaveBeenCalled();
   });
 
   test('configures the stable platform feed and follows updater lifecycle events', () => {
@@ -1325,7 +1338,7 @@ describe('background download and install on quit', () => {
     mocks.app.isPackaged = true;
     vi.clearAllMocks();
     mocks.fs.existsSync.mockReset();
-    mocks.fs.existsSync.mockReturnValue(true);
+    mocks.fs.existsSync.mockImplementation((path: string) => !String(path).endsWith('custom-studio-preview.json'));
     mocks.autoUpdater.checkForUpdates.mockResolvedValue(undefined);
     mocks.autoUpdater.downloadUpdate.mockResolvedValue(undefined);
   });

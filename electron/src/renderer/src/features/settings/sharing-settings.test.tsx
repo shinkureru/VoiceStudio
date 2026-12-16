@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -13,7 +13,7 @@ vi.mock('@/lib/api/client', async (load) => {
   return { ...actual, apiJson: mock.api };
 });
 vi.mock('@/components/bridge', () => ({
-  getBridge: () => ({ files: { openExternal: mock.openExternal } }),
+  getBridge: () => ({ files: { openExternal: mock.openExternal }, backend: { getConnection: async () => ({ remote: false, url: 'http://127.0.0.1:3900', authenticated: false }) } }),
 }));
 vi.mock('qrcode', () => ({ default: { toDataURL: mock.qr } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -309,9 +309,9 @@ it('keeps both startup choices when their saves reply out of order', async () =>
 it('does not offer to enable LAN sharing while its current state is unknown', async () => {
   renderSettings({ networkReadFailures: 1 });
   await waitFor(() => expect(screen.getByRole('button', { name: 'network.share_on_network' })).toBeDisabled());
-  const alert = await screen.findByText('common.error');
-  expect(alert).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
+  const alert = await screen.findByTestId('lan-sharing-error');
+  expect(alert).toHaveTextContent('common.error');
+  fireEvent.click(within(alert).getByRole('button', { name: 'common.retry' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'network.share_on_network' })).toBeEnabled());
   expect(mock.api).not.toHaveBeenCalledWith('/system/network/enable', { method: 'POST' });
 });

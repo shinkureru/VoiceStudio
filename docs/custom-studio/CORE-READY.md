@@ -1,0 +1,7 @@
+# Core-ready preview gate
+
+This commit fixes the CI failures discovered in batch 21. Updater tests previously used a filesystem mock that incorrectly reported every file present, including the new preview marker; normal-build fixtures now exclude the marker, and an explicit preview test still asserts that updates cannot check/download/install. LAN sharing tests scope the error and provide the real shape of the desktop bridge mock.
+
+The core Windows workflow reuses the successful Windows x64 native job (run 49783641537, job 153373003228, artifact 16991469505). It checks the source commit, job success, artifact identity/expiry, unchanged native inputs and file SHA256 before packaging. All Electron checks, installer smoke tests, fresh runtime install, updater marker and checksum checks remain required. This is a one-time pinned artifact reuse, not a general cache or a production release. If the source comparison or artifact fails, use the full native-build workflow again.
+
+A verified web build of batch 16 is available; it requires a compatible backend. The official stable installer is the immediate no-development-tools alternative for testing real generation, but does not contain this fork's changes. Preview packages still have the original app identity and are unsigned; test in a separate VM/account. Do not overwrite stable data. No installable custom artifact is established until a successful run uploads it.
