@@ -988,3 +988,63 @@
     transform: translateY(-2px) rotate(-5deg);
   }
 }
+
+/* Personal studio: calm, compact cards; inherit the active light/dark theme. */
+.home-launcher {
+  --studio-home-accent: color-mix(in oklab, var(--primary) 12%, var(--card));
+  --studio-home-border: color-mix(in oklab, var(--primary) 16%, var(--border));
+}
+
+.home-destination--primary {
+  gap: 16px;
+  padding-inline: 18px;
+  min-height: 96px;
+  border-radius: var(--studio-panel-radius);
+  background: linear-gradient(135deg, var(--studio-home-accent), var(--card) 68%);
+  border-color: var(--studio-home-border);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.home-destination--primary:is(:hover, :focus-visible) {
+  border-color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 9%, var(--card));
+}
+
+.home-destination--primary .home-feature-badge--md {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+}
+
+.home-destination--primary .home-destination-copy h3 {
+  line-height: 1.4;
+}
+
+.home-destination--primary .home-destination-copy p {
+  overflow-wrap: anywhere;
+}
+
+.home-model-shortcut {
+  margin-inline: 8px;
+  border-color: var(--studio-home-border);
+}
+
+@media (max-width: 640px) {
+  .home-destination--primary {
+    gap: 12px;
+    min-height: 84px;
+    padding-inline: 12px;
+  }
+
+  .home-destination--primary .home-feature-badge--md {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* A touch user should not have to hover to discover a navigation affordance. */
+@media (hover: none) {
+  .home-destination-arrow {
+    opacity: 0.7;
+  }
+}
