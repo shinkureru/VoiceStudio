@@ -440,6 +440,30 @@
 }
 .home-destination--primary {
   padding-block: 16px;
+  min-height: 84px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 88%, var(--background));
+}
+
+.home-destinations--primary {
+  gap: 8px;
+  padding: 8px;
+  background: transparent;
+  border: 0;
+}
+
+@container (min-width: 36rem) {
+  .home-launcher[data-returning='false'] .home-destinations--primary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.home-destination--primary .home-destination-arrow {
+  opacity: 0.65;
+}
+
+.home-model-shortcut {
+  min-height: 48px;
 }
 .home-destination-icon {
   flex-shrink: 0;

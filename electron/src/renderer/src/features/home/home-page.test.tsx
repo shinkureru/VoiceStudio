@@ -243,7 +243,7 @@ it('gives velixio the same hover card as the creator', async () => {
   );
 });
 
-it('separates three primary creation actions and describes all nine destinations', () => {
+it('separates four primary creation actions and describes all nine destinations', () => {
   render(<HomePage />);
   const clone = screen.getByRole('link', { name: /nav.clone/ });
   const primary = clone.parentElement!;
@@ -251,8 +251,13 @@ it('separates three primary creation actions and describes all nine destinations
     '/clone',
     '/design',
     '/dub',
+    '/transcriptions',
   ]);
-  expect(document.querySelectorAll('.home-destinations--secondary a')).toHaveLength(6);
+  expect(document.querySelectorAll('.home-destinations--secondary a')).toHaveLength(5);
+  expect(screen.getByRole('link', { name: 'settings.storage_manage_models' })).toHaveAttribute(
+    'href',
+    '/settings/models',
+  );
   const icons = document.querySelectorAll('svg.home-feature-svg');
   expect(icons).toHaveLength(9);
   icons.forEach((icon) => expect(icon).toHaveAttribute('aria-hidden', 'true'));

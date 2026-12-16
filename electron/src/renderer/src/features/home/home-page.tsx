@@ -41,7 +41,7 @@ import {
   restoreDesignProfile,
   writeDraft,
 } from '@/features/design/design-draft';
-import { ArrowRightIcon, AudioLinesIcon, LibraryIcon, FolderOpenIcon } from 'lucide-react';
+import { ArrowRightIcon, AudioLinesIcon, LibraryIcon, FolderOpenIcon, CpuIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 interface Destination {
@@ -115,6 +115,11 @@ export function HomePage() {
       description: t('homeUi.dub'),
     },
     {
+      to: '/transcriptions',
+      label: t('nav.transcribe'),
+      description: t('homeUi.transcribe'),
+    },
+    {
       to: '/stories',
       label: t('nav.stories'),
       description: t('homeUi.stories'),
@@ -128,11 +133,6 @@ export function HomePage() {
       to: '/gallery',
       label: t('nav.gallery'),
       description: t('homeUi.gallery'),
-    },
-    {
-      to: '/transcriptions',
-      label: t('nav.transcribe'),
-      description: t('homeUi.transcribe'),
     },
     {
       to: '/workflows',
@@ -370,13 +370,21 @@ export function HomePage() {
             )}
             <section aria-labelledby="home-create" className="home-launcher-column">
               <HomeSectionHeader id="home-create" title={t('homeUi.startCreating')} />
-              <DestinationList items={destinations.slice(0, 3)} primary />
+              <DestinationList items={destinations.slice(0, 4)} primary />
+              <Link
+                to="/settings/models"
+                className="home-model-shortcut studio-panel mt-3 flex min-w-0 items-center gap-3 px-4 py-3 text-sm font-medium outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <CpuIcon className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                <span className="min-w-0 flex-1">{t('settings.storage_manage_models')}</span>
+                <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </Link>
             </section>
           </div>
           <HomeRecentProjects items={otherProjects} onOpen={openProject} />
           <section className="home-section" aria-labelledby="home-workspaces">
             <HomeSectionHeader id="home-workspaces" title={t('nav.workspaces')} />
-            <DestinationList items={destinations.slice(3)} />
+            <DestinationList items={destinations.slice(4)} />
           </section>
           {exports.length > 0 && (
             <section className="home-section" aria-labelledby="home-exports">
