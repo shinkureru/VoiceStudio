@@ -40,6 +40,7 @@ export function OutputPanel() {
           <div className="flex shrink-0 items-center gap-1">
             <SaveAudioButton
               url={result.audioPath ? audioUrl(result.audioPath) : undefined}
+              blob={result.audioPath ? undefined : result.blob}
               mp3Url={result.audioPath ? audioMp3Url(result.audioPath) : undefined}
               suggestedName={`voicestudio-${result.id ?? stamp}.wav`}
             />
