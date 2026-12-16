@@ -1,0 +1,3 @@
+# Windows x64 preview packaging
+
+The fork-only workflow reuses the upstream pinned build and smoke-test sequence, restricting the GGUF build and installer matrix to Windows x64. It publishes no release and uses no telemetry or signing secrets. A push changing PREVIEW-16.md triggers it; other pushes do not. The installer has the original app identity and upstream update feed, so treat it as an unsigned rehearsal only, test in a separate VM/Windows account with no production data. Do not replace a stable installation. Windows smoke and runtime setup must succeed before the artifact is uploaded. No claim of GPU inference or successful packaging until the run finishes.
