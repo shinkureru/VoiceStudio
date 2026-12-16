@@ -13,7 +13,7 @@ vi.mock('@/lib/store/output', () => ({
   clearLatestOutput: vi.fn(),
 }));
 vi.mock('@/components/waveform-player', () => ({
-  WaveformPlayer: ({ src }: { src: string }) => <div data-testid="player" data-src={src} />,
+  WaveformPlayer: ({ src, durationHint }: { src: string; durationHint?: number }) => <div data-testid="player" data-src={src} data-duration={durationHint} />,
 }));
 vi.mock('@/components/save-audio-button', () => ({
   SaveAudioButton: ({ url, blob }: { url?: string; blob?: Blob }) => (
@@ -57,6 +57,7 @@ it('plays a completed take from its persistent audio path instead of a revocable
     'data-src',
     '/api/audio/take-1.wav',
   );
+  expect(screen.getByTestId('player')).toHaveAttribute('data-duration', '1');
 });
 
 it('passes the actual generated WAV to the export control when no backend path exists', () => {

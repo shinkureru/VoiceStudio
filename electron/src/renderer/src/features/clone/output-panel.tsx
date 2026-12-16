@@ -60,7 +60,7 @@ export function OutputPanel() {
         </div>
         {result && objectUrl ? (
           <>
-            <WaveformPlayer key={objectUrl} src={playbackUrl} source="output" height={36} />
+            <WaveformPlayer key={objectUrl} src={playbackUrl} source="output" height={36} durationHint={result.durationSeconds ?? undefined} />
             {/* One quiet line: length, render time, sample rate; full file facts on hover. */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               <span className="tabular-nums">
