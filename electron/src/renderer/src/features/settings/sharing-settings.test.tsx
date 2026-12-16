@@ -31,6 +31,7 @@ function renderSettings(
     uiPort?: number | null;
     check?: object;
     autoEnableFailures?: number;
+    networkReadFailures?: number;
     /** Holds the second read of the startup choices until the test releases it. */
     slowRead?: Promise<void>;
     /** Holds the reply to the first startup-choice save until the test releases it. */
@@ -45,10 +46,17 @@ function renderSettings(
   } = { enabled: false, share_port: null, pin: null, lan_addresses: [] };
   let autoEnableState = { lan_share: false, tailscale_serve: false };
   let autoEnableFailures = overrides.autoEnableFailures ?? 0;
+  let networkReadFailures = overrides.networkReadFailures ?? 0;
   let reads = 0;
   let saves = 0;
   mock.api.mockImplementation((path: string, init?: RequestInit) => {
-    if (path === '/system/network/state') return Promise.resolve(state);
+    if (path === '/system/network/state') {
+      if (networkReadFailures > 0) {
+        networkReadFailures -= 1;
+        return Promise.reject(new Error('fixture unavailable'));
+      }
+      return Promise.resolve(state);
+    }
     if (path === '/system/info') {
       return Promise.resolve({
         backend_port: 3900,
@@ -296,4 +304,14 @@ it('keeps both startup choices when their saves reply out of order', async () =>
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(lan).toHaveAttribute('aria-checked', 'true');
   expect(ts).toHaveAttribute('aria-checked', 'true');
+});
+
+it('does not offer to enable LAN sharing while its current state is unknown', async () => {
+  renderSettings({ networkReadFailures: 1 });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'network.share_on_network' })).toBeDisabled());
+  const alert = await screen.findByText('common.error');
+  expect(alert).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'network.share_on_network' })).toBeEnabled());
+  expect(mock.api).not.toHaveBeenCalledWith('/system/network/enable', { method: 'POST' });
 });

@@ -264,7 +264,11 @@ export function SharingSettings() {
               </div>
             </div>
           ) : (
-            <Button size="sm" disabled={network.isPending} onClick={() => setConfirming(true)}>
+            <Button
+              size="sm"
+              disabled={network.isPending || network.isError}
+              onClick={() => setConfirming(true)}
+            >
               <WifiIcon aria-hidden="true" />
               {t('network.share_on_network')}
             </Button>
@@ -370,9 +374,14 @@ export function SharingSettings() {
           </div>
         )}
         {(network.isError || networkError) && (
-          <p role="alert" className="px-4 py-3 text-sm text-destructive">
-            {networkError || t('common.error')}
-          </p>
+          <div role="alert" className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm text-destructive">
+            <span>{networkError || t('common.error')}</span>
+            {network.isError && (
+              <Button size="sm" variant="outline" disabled={network.isFetching} onClick={() => void network.refetch()}>
+                {t('common.retry')}
+              </Button>
+            )}
+          </div>
         )}
         <SharingAutoEnableRow kind="lan" />
       </SettingsSection>
@@ -383,7 +392,9 @@ export function SharingSettings() {
         <SettingsRow
           id="sharing-tailscale"
           title={
-            tailscale.data?.installed
+            tailscale.isError
+              ? t('common.error')
+              : tailscale.data?.installed
               ? tailscale.data.running
                 ? t('sharing.tailscale_running')
                 : t('sharing.tailscale_not_logged_in')
@@ -396,6 +407,15 @@ export function SharingSettings() {
               className="size-4 animate-spin text-muted-foreground"
               aria-label={t('common.loading')}
             />
+          ) : tailscale.isError ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={tailscale.isFetching}
+              onClick={() => void tailscale.refetch()}
+            >
+              {t('common.retry')}
+            </Button>
           ) : tailscale.data?.installed ? (
             tailscaleUrl ? (
               <Button
@@ -407,7 +427,7 @@ export function SharingSettings() {
                 {t('sharing.tailscale_disable_btn')}
               </Button>
             ) : (
-              <Button size="sm" disabled={tailscaleBusy} onClick={enableTailscale}>
+              <Button size="sm" disabled={tailscaleBusy || !tailscale.data.running} onClick={enableTailscale}>
                 {t('sharing.tailscale_enable_btn')}
               </Button>
             )
