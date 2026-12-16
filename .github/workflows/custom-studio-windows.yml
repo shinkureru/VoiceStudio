@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [feature/custom-studio]
-    paths: [docs/custom-studio/PREVIEW-16.md]
+    paths: [docs/custom-studio/PREVIEW-16.md, docs/custom-studio/PREVIEW-21.md]
 
 permissions:
   contents: read
@@ -46,7 +46,8 @@ jobs:
       VOICESTUDIO_RUST_TARGET: ${{ matrix.target }}
       # packaging-contract.mjs requires this runtime in the installer.
       VOICESTUDIO_OMNIVOICE_TTS_PLATFORM: ${{ matrix.gguf_platform }}
-      # Rehearsal artifacts carry the stable feed; there is no preview release.
+      # Keep upstream metadata for packaging checks; the bundled marker disables the app updater.
+      VOICESTUDIO_CUSTOM_PREVIEW: '1'
       VOICESTUDIO_UPDATE_CHANNEL: electron-stable-${{ matrix.platform }}-${{ matrix.arch }}
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
@@ -103,6 +104,13 @@ jobs:
           node tests/packaging-contract.mjs --artifact
           node tests/update-package-contract.mjs --platform ${{ matrix.platform }} --arch ${{ matrix.arch }}
           node ../scripts/create_store_artifact_manifest.mjs --platform=${{ matrix.platform }} --arch=${{ matrix.arch }}
+      - name: Assert preview updater isolation marker is packaged
+        shell: pwsh
+        run: |
+          $marker = Get-Content -Raw -LiteralPath electron/release/win-unpacked/resources/custom-studio-preview.json | ConvertFrom-Json
+          if ($marker.distribution -ne 'custom-studio-preview' -or $marker.applicationUpdates -ne 'disabled') {
+            throw 'Missing or invalid custom preview marker.'
+          }
       - name: Packaged startup smoke test
         working-directory: electron
         run: |
