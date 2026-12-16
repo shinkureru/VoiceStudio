@@ -32,3 +32,9 @@
 開發者：使用 Node.js 22、Bun，依根目錄 README 與 [Electron 開發文件](../../electron/README.md) 啟動。根目錄執行 `bun run dev:web`（預設 localhost:3901），或 `bun run dev` 啟動桌面版。執行 `bun run typecheck`、`bun run test`、`bun run build:web`，再進行人工驗收。
 
 授權：程式碼 AGPL-3.0；模型、聲音及輸出另有授權條件。預設 OmniVoice 權重為非商業授權，商用前須確認模型授權。
+
+## 客製版免開發工具驗收
+
+在本 Fork 的 Actions 啟用工作流程（Fork 預設可能停用）。選擇 **Custom studio web verification**，確認最新 feature/custom-studio 提交的 typecheck、單元測試及 web build 都成功。產物 custom-studio-web 是前端靜態建置，不能單獨執行 AI；僅用於部署到相容且已驗證的 VoiceStudio 後端。不能直接把它當作 GitHub Pages 完整服務。
+
+需要 Windows 安裝檔時，使用上游已存在的 **Electron packaging rehearsal** 工作流程，Run workflow 時選擇 feature/custom-studio（若 Actions 未顯示手動入口，先確認預設分支上的 workflow 與權限）。它不發佈正式 Release；成功後下載 electron-rehearsal-win32-x64 產物，解壓並核對檔案及建置來源。這是未簽章測試版，不應覆蓋正式版或在公司規則不允許的環境執行。尚未成功建置前不要宣稱已有客製安裝檔。
