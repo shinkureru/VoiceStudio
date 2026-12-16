@@ -1,0 +1,3 @@
+# Preview release gate
+
+The preview packaging flag includes a marker in the installed resources. The main-process update capability check now treats that marker as no application update configuration even when upstream app-update.yml exists. Regular builds without the marker retain original behavior. This gate disables the app updater rather than inventing a new update server. It is not a distinct app identity, data-directory migration, signature, or release channel. Do not install over an existing VoiceStudio instance. The next Windows rehearsal must explicitly set the packaging flag, check the packaged marker and exercise normal setup. Until its result is known, no isolated-updater installer is established.

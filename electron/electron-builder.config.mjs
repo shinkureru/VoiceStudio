@@ -198,6 +198,9 @@ export default {
   // The Python backend + engine sources ride along as plain resources (same as
   // the installer): the shell bootstraps a uv venv on first run.
   extraResources: [
+    ...(process.env.VOICESTUDIO_CUSTOM_PREVIEW === '1'
+      ? [{ from: '../config/custom-studio-preview.json', to: 'custom-studio-preview.json' }]
+      : []),
     { from: 'build/icons/icon.png', to: 'brand/icon.png' },
     { from: 'build/icons/icon-macos.png', to: 'brand/icon-macos.png' },
     { from: 'build/icons/icon.ico', to: 'brand/icon.ico' },
