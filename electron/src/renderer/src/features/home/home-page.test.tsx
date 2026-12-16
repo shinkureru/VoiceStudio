@@ -6,6 +6,8 @@ const projects = vi.hoisted(() => ({
   takes: [] as unknown[],
   dubs: [] as unknown[],
   navigate: vi.fn(),
+  profilesError: false,
+  retryProfiles: vi.fn(async () => {}),
 }));
 const browser = vi.hoisted(() => ({ open: vi.fn(async () => {}) }));
 const files = vi.hoisted(() => ({ openExternal: vi.fn(async () => {}) }));
@@ -34,7 +36,14 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   }),
 }));
 vi.mock('@/hooks/use-history', () => ({ useHistory: () => ({ data: projects.takes }) }));
-vi.mock('@/hooks/use-profiles', () => ({ useProfiles: () => ({ data: [] }) }));
+vi.mock('@/hooks/use-profiles', () => ({
+  useProfiles: () => ({
+    data: [],
+    isError: projects.profilesError,
+    isFetching: false,
+    refetch: projects.retryProfiles,
+  }),
+}));
 vi.mock('@/components/app-shell/workspace-header', () => ({
   WorkspaceHeader: ({ children }: { children: ReactNode }) => <header>{children}</header>,
 }));
@@ -61,6 +70,8 @@ afterEach(() => {
   projects.takes = [];
   projects.dubs = [];
   projects.navigate.mockClear();
+  projects.profilesError = false;
+  projects.retryProfiles.mockClear();
   clearDubInputFiles();
   longformSession.setState((state) => ({ ...state, active: null }));
   vi.useRealTimers();
@@ -243,7 +254,7 @@ it('gives velixio the same hover card as the creator', async () => {
   );
 });
 
-it('separates three primary creation actions and describes all nine destinations', () => {
+it('separates four primary creation actions and describes all nine destinations', () => {
   render(<HomePage />);
   const clone = screen.getByRole('link', { name: /nav.clone/ });
   const primary = clone.parentElement!;
@@ -251,8 +262,13 @@ it('separates three primary creation actions and describes all nine destinations
     '/clone',
     '/design',
     '/dub',
+    '/transcriptions',
   ]);
-  expect(document.querySelectorAll('.home-destinations--secondary a')).toHaveLength(6);
+  expect(document.querySelectorAll('.home-destinations--secondary a')).toHaveLength(5);
+  expect(screen.getByRole('link', { name: 'settings.storage_manage_models' })).toHaveAttribute(
+    'href',
+    '/settings/models',
+  );
   const icons = document.querySelectorAll('svg.home-feature-svg');
   expect(icons).toHaveLength(9);
   icons.forEach((icon) => expect(icon).toHaveAttribute('aria-hidden', 'true'));
@@ -357,4 +373,13 @@ it('features the newer project once ahead of an older take', () => {
   render(<HomePage />);
   expect(screen.getByRole('button', { name: /common.resume.*Latest book/ })).toBeVisible();
   expect(screen.getAllByText('Latest book')).toHaveLength(1);
+});
+
+it('shows a retry when a home data request fails without hiding creation links', () => {
+  projects.profilesError = true;
+  render(<HomePage />);
+  expect(screen.getByRole('status')).toHaveTextContent('common.error');
+  expect(screen.getByRole('link', { name: /nav.clone/ })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
+  expect(projects.retryProfiles).toHaveBeenCalledTimes(1);
 });

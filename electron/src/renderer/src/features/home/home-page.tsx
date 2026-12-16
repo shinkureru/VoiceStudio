@@ -41,7 +41,7 @@ import {
   restoreDesignProfile,
   writeDraft,
 } from '@/features/design/design-draft';
-import { ArrowRightIcon, AudioLinesIcon, LibraryIcon, FolderOpenIcon } from 'lucide-react';
+import { ArrowRightIcon, AudioLinesIcon, LibraryIcon, FolderOpenIcon, CpuIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 interface Destination {
@@ -89,15 +89,27 @@ export function HomePage() {
   const [openingProject, setOpeningProject] = useState(false);
   const projectLoad = useRef<AbortController | null>(null);
   useLayoutEffect(() => () => projectLoad.current?.abort(), []);
-  const { data: profiles = [] } = useProfiles();
-  const { data: exports = [] } = useQuery({
+  const profilesQuery = useProfiles();
+  const { data: profiles = [] } = profilesQuery;
+  const exportsQuery = useQuery({
     queryKey: ['export-history'],
     queryFn: ({ signal }) => apiJson<ExportRecord[]>('/export/history', { signal }),
     staleTime: 30_000,
   });
-  const { data: dubProjects = [] } = useQuery(dubProjectsQuery);
-  const { data: longformProjects = [] } = useQuery(longformProjectsQuery);
-  const { data: history = [] } = useHistory();
+  const { data: exports = [] } = exportsQuery;
+  const dubsQuery = useQuery(dubProjectsQuery);
+  const { data: dubProjects = [] } = dubsQuery;
+  const storiesQuery = useQuery(longformProjectsQuery);
+  const { data: longformProjects = [] } = storiesQuery;
+  const historyQuery = useHistory();
+  const { data: history = [] } = historyQuery;
+  const failedQueries = [profilesQuery, exportsQuery, dubsQuery, storiesQuery, historyQuery].filter(
+    (query) => query.isError,
+  );
+  const retrying = failedQueries.some((query) => query.isFetching);
+  const retryHomeData = () => {
+    void Promise.allSettled(failedQueries.map((query) => query.refetch()));
+  };
   const destinations: Destination[] = [
     {
       to: '/clone',
@@ -115,6 +127,11 @@ export function HomePage() {
       description: t('homeUi.dub'),
     },
     {
+      to: '/transcriptions',
+      label: t('nav.transcribe'),
+      description: t('homeUi.transcribe'),
+    },
+    {
       to: '/stories',
       label: t('nav.stories'),
       description: t('homeUi.stories'),
@@ -128,11 +145,6 @@ export function HomePage() {
       to: '/gallery',
       label: t('nav.gallery'),
       description: t('homeUi.gallery'),
-    },
-    {
-      to: '/transcriptions',
-      label: t('nav.transcribe'),
-      description: t('homeUi.transcribe'),
     },
     {
       to: '/workflows',
@@ -331,6 +343,20 @@ export function HomePage() {
       </WorkspaceHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="home-content mx-auto w-full max-w-6xl">
+          {failedQueries.length > 0 && (
+            <div
+              role="status"
+              className="studio-panel mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-medium">{t('common.error')}</p>
+                <p className="text-xs text-muted-foreground">{t('projects.title')} · {t('clone.saved_profiles')}</p>
+              </div>
+              <Button size="sm" variant="outline" disabled={retrying} onClick={retryHomeData}>
+                {retrying ? t('common.loading') : t('common.retry')}
+              </Button>
+            </div>
+          )}
           <div className="home-launcher" data-returning={Boolean(featured)}>
             {featured && (
               <section aria-labelledby="home-continue" className="home-launcher-column">
@@ -370,13 +396,21 @@ export function HomePage() {
             )}
             <section aria-labelledby="home-create" className="home-launcher-column">
               <HomeSectionHeader id="home-create" title={t('homeUi.startCreating')} />
-              <DestinationList items={destinations.slice(0, 3)} primary />
+              <DestinationList items={destinations.slice(0, 4)} primary />
+              <Link
+                to="/settings/models"
+                className="home-model-shortcut studio-panel mt-3 flex min-w-0 items-center gap-3 px-4 py-3 text-sm font-medium outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <CpuIcon className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                <span className="min-w-0 flex-1">{t('settings.storage_manage_models')}</span>
+                <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </Link>
             </section>
           </div>
           <HomeRecentProjects items={otherProjects} onOpen={openProject} />
           <section className="home-section" aria-labelledby="home-workspaces">
             <HomeSectionHeader id="home-workspaces" title={t('nav.workspaces')} />
-            <DestinationList items={destinations.slice(3)} />
+            <DestinationList items={destinations.slice(4)} />
           </section>
           {exports.length > 0 && (
             <section className="home-section" aria-labelledby="home-exports">

@@ -51,6 +51,7 @@ import {
   writeDraft,
 } from '@/features/design/design-draft';
 import { useTtsReadiness } from '@/hooks/use-tts-readiness';
+import { filterVoiceProfiles } from './voice-library-search';
 import {
   PreviewButton,
   VIRTUALIZE_ABOVE,
@@ -84,17 +85,7 @@ export function SavedVoices({
   const [kind, setKind] = useState<'all' | Profile['kind']>('all');
 
   const allItems = profiles.data ?? [];
-  const items = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase();
-    return allItems.filter(
-      (profile) =>
-        (kind === 'all' || profile.kind === kind) &&
-        (!normalized ||
-          `${profile.name} ${profile.instruct ?? ''} ${profile.ref_text ?? ''}`
-            .toLocaleLowerCase()
-            .includes(normalized)),
-    );
-  }, [allItems, kind, query]);
+  const items = useMemo(() => filterVoiceProfiles(allItems, kind, query), [allItems, kind, query]);
   const showLibraryTools = library || allItems.length > 4;
   const hasBothKinds =
     allItems.some((profile) => profile.kind === 'clone') &&
@@ -205,18 +196,33 @@ export function SavedVoices({
     <>
       {showLibraryTools ? (
         <div className="sticky top-0 z-20 space-y-2 bg-sidebar/95 px-2 pt-1 pb-2 backdrop-blur-xl">
-          <div className="relative">
-            <SearchIcon
-              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              aria-label={t('common.search')}
-              placeholder={t('common.search')}
-              className="h-8 bg-sidebar-accent/25 pl-8"
-            />
+          <div className="flex items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <SearchIcon
+                className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                aria-label={t('common.search')}
+                placeholder={t('common.search')}
+                className="h-8 bg-sidebar-accent/25 ps-8"
+              />
+            </div>
+            {(query || kind !== 'all') && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setQuery('');
+                  setKind('all');
+                }}
+              >
+                {t('common.clear')}
+              </Button>
+            )}
           </div>
           {hasBothKinds ? (
             <ToggleGroup
@@ -310,11 +316,19 @@ export function SavedVoices({
                   </p>
                   {library && (
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {profile.language && <span dir="auto">{profile.language} · </span>}
                       {formatRelative(profile.created_at, i18n.language)}
                     </p>
                   )}
                 </div>
-                <div className="absolute right-2 z-20 flex items-center gap-0.5 rounded-md bg-sidebar bg-[linear-gradient(var(--sidebar-accent),var(--sidebar-accent))] p-0.5 opacity-0 shadow-sm ring-1 ring-sidebar-border/50 transition-opacity duration-150 group-hover/profile:opacity-100 group-focus-within/profile:opacity-100">
+                <div
+                  className={cn(
+                    'z-20 flex shrink-0 items-center gap-0.5 rounded-md p-0.5',
+                    library
+                      ? 'relative'
+                      : 'absolute end-2 bg-sidebar bg-[linear-gradient(var(--sidebar-accent),var(--sidebar-accent))] opacity-0 shadow-sm ring-1 ring-sidebar-border/50 transition-opacity duration-150 group-hover/profile:opacity-100 group-focus-within/profile:opacity-100',
+                  )}
+                >
                   {profile.ref_audio_path ||
                   profile.locked_audio_path ||
                   profile.kind === 'design' ? (

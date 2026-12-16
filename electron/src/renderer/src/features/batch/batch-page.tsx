@@ -65,6 +65,7 @@ export function BatchPage() {
   const [voice, setVoice] = useState('');
   const [preserve, setPreserve] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState({ completed: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState('active');
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -111,6 +112,7 @@ export function BatchPage() {
     }
     uploading.current = true;
     setBusy(true);
+    setUploadProgress({ completed: 0, total: files.length });
     setError(null);
     let firstFailure: string | null = null;
     try {
@@ -125,6 +127,7 @@ export function BatchPage() {
             message: describeError(cause),
           });
         },
+        (completed, total) => setUploadProgress({ completed, total }),
       );
       setFiles(failed);
       setError(firstFailure);
@@ -292,6 +295,20 @@ export function BatchPage() {
                 </Button>
               </div>
             ))}
+            {busy && uploadProgress.total > 0 && (
+              <div className="space-y-1" role="status">
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>{t('batch.add_to_queue')}</span>
+                  <span className="tabular-nums">{uploadProgress.completed} / {uploadProgress.total}</span>
+                </div>
+                <progress
+                  className="h-1.5 w-full accent-primary"
+                  aria-label={t('batch.add_to_queue')}
+                  value={uploadProgress.completed}
+                  max={uploadProgress.total}
+                />
+              </div>
+            )}
             {files.length > 0 && (
               <p className="text-xs tabular-nums text-muted-foreground">
                 {t('batch.estimate', {
@@ -384,8 +401,8 @@ export function BatchPage() {
           />
         </SecondarySidebar>
         <section className="min-w-0 flex-1 overflow-y-auto p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="inline-flex gap-1 rounded-xl border border-border/50 bg-muted/20 p-1">
+          <div className="mb-5 flex flex-wrap items-center gap-3">
+            <div className="inline-flex flex-wrap gap-1 rounded-xl border border-border/50 bg-muted/20 p-1">
               {['active', 'done', 'failed'].map((value) => (
                 <Button
                   key={value}

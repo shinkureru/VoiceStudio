@@ -125,6 +125,11 @@ export function displayDuration(duration: number, hint?: number): number {
 }
 
 /** Keep controls aligned with the concrete audio element even if provider state is stale. */
+export function clampPlaybackPosition(time: number, duration: number): number {
+  if (!Number.isFinite(time) || !Number.isFinite(duration) || duration <= 0) return 0;
+  return Math.min(duration, Math.max(0, time));
+}
+
 export function subscribeMediaPaused(
   media: HTMLMediaElement,
   onPaused: (paused: boolean) => void,
@@ -233,6 +238,8 @@ function WaveformControls({
   const mediaDuration = useMediaState('duration');
   const duration = displayDuration(mediaDuration, durationHint);
   const time = useMediaState('currentTime');
+  const seekable = Number.isFinite(mediaDuration) && mediaDuration > 0;
+  const position = clampPlaybackPosition(time, duration);
   const error = useMediaState('error');
   const seek = usePlaybackSeek(source);
   const seen = useSeenOnScreen(containerNode);
@@ -354,22 +361,24 @@ function WaveformControls({
             min={0}
             max={duration > 0 ? duration : 1}
             step="0.01"
-            value={Number.isFinite(time) ? time : 0}
-            disabled={!mediaDuration}
+            value={position}
+            disabled={!seekable}
             aria-label={t('player.seek')}
+            aria-valuetext={`${formatClock(position)} / ${formatClock(duration)}`}
             className={cn(
               'absolute inset-0 h-full w-full cursor-pointer accent-primary focus-visible:outline-2 focus-visible:outline-primary',
               waveReady && 'opacity-0 focus-visible:opacity-100',
             )}
             onInput={(event) => {
               rangeEnd.current = null;
-              if (player.current) player.current.currentTime = Number(event.currentTarget.value);
+              if (player.current && seekable)
+                player.current.currentTime = clampPlaybackPosition(Number(event.currentTarget.value), mediaDuration);
             }}
           />
         </div>
       )}
       <span className="shrink-0 text-right font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-        {formatClock(time)} / {formatClock(duration)}
+        {formatClock(position)} / {formatClock(duration)}
       </span>
     </>
   );

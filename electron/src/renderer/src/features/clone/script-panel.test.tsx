@@ -11,7 +11,7 @@ vi.mock('@/lib/languages', () => ({
   TAGS: ['[laughter]', '[sigh]'],
 }));
 
-const engine = vi.hoisted(() => ({ tags: ['[laughter]', '[sigh]'] }));
+const engine = vi.hoisted(() => ({ tags: ['[laughter]', '[sigh]'], text: 'hello world' }));
 vi.mock('@/hooks/use-engines', () => ({
   useEngines: () => ({
     activeTts: {
@@ -23,7 +23,7 @@ vi.mock('@/hooks/use-engines', () => ({
 }));
 
 vi.mock('@/lib/store/clone-settings', () => ({
-  useCloneSetting: () => 'hello world',
+  useCloneSetting: () => engine.text,
   setCloneSetting: (...args: unknown[]) => setCloneSetting(...args),
 }));
 
@@ -90,4 +90,15 @@ describe('ScriptPanel', () => {
 
     expect(screen.queryByRole('menu')).toBeNull();
   });
+});
+
+it('counts Unicode code points and connects the count to the editor description', () => {
+  engine.text = 'A\u{1F600}B';
+  try {
+    render(<ScriptPanel />);
+    expect(screen.getByText('3 characters')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Script' })).toHaveAccessibleDescription('3 characters');
+  } finally {
+    engine.text = 'hello world';
+  }
 });

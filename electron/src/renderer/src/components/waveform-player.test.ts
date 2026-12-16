@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { displayDuration, subscribeMediaPaused, waveformUrl } from './waveform-player';
+import { clampPlaybackPosition, displayDuration, subscribeMediaPaused, waveformUrl } from './waveform-player';
 
 it('tracks the native media element play and pause state for its button', () => {
   const media = Object.assign(new EventTarget(), { paused: true });
@@ -38,4 +38,12 @@ it('shows the known clip length until the audio metadata loads', () => {
   expect(displayDuration(14.7, 14.64)).toBe(14.7);
   expect(displayDuration(0)).toBe(0);
   expect(displayDuration(0, Number.NaN)).toBe(0);
+});
+
+it('bounds timeline positions and rejects unknown or infinite durations', () => {
+  expect(clampPlaybackPosition(-1, 12)).toBe(0);
+  expect(clampPlaybackPosition(13, 12)).toBe(12);
+  expect(clampPlaybackPosition(4.25, 12)).toBe(4.25);
+  expect(clampPlaybackPosition(4, Infinity)).toBe(0);
+  expect(clampPlaybackPosition(NaN, 12)).toBe(0);
 });

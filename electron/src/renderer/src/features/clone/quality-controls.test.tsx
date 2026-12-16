@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { QualityControls } from './quality-controls';
+import { QUALITY_PRESET_KEY } from './quality-preset';
 import { cloneSettingsStore, DEFAULT_CLONE_SETTINGS } from '@/lib/store/clone-settings';
 
 const engine = vi.hoisted(() => ({ id: 'omnivoice', output_sample_rate: 24000 as number | null, output_channels: 1 as number | null }));
@@ -25,6 +26,7 @@ beforeEach(() => {
     height: 16,
     toJSON() {},
   });
+  localStorage.removeItem(QUALITY_PRESET_KEY);
   cloneSettingsStore.setState(() => ({ ...DEFAULT_CLONE_SETTINGS }));
   engine.id = 'omnivoice';
   engine.output_sample_rate = 24000;
@@ -169,4 +171,17 @@ it('treats an explicit choice at or above the best value as best quality', () =>
   cloneSettingsStore.setState(() => ({ ...DEFAULT_CLONE_SETTINGS, steps: 48 }));
   render(<QualityControls />);
   expect(screen.getByRole('button', { name: 'cloneQuality.title: cloneQuality.preset16' })).toBeVisible();
+});
+
+it('saves and reapplies only quality settings for the same engine', () => {
+  cloneSettingsStore.setState(() => ({ ...DEFAULT_CLONE_SETTINGS, wavBits: 24, steps: 24, effectPreset: 'raw', text: 'Keep script' }));
+  render(<QualityControls />);
+  open();
+  fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+  act(() => cloneSettingsStore.setState((prev) => ({ ...prev, wavBits: 16, steps: null, effectPreset: 'broadcast' })));
+  fireEvent.click(screen.getByRole('button', { name: 'common.open' }));
+  expect(cloneSettingsStore.state).toMatchObject({ wavBits: 24, steps: 24, effectPreset: 'raw', text: 'Keep script' });
+  fireEvent.click(screen.getByRole('button', { name: 'common.clear' }));
+  expect(localStorage.getItem(QUALITY_PRESET_KEY)).toBeNull();
+  expect(screen.getByRole('button', { name: 'common.open' })).toBeDisabled();
 });

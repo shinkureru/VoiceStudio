@@ -1,4 +1,6 @@
 import { join } from 'node:path';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { describe, expect, test, vi } from 'vitest';
 
 import {
@@ -210,4 +212,17 @@ describe('terminal meeting directory', () => {
     expect(terminalMeetingDirectory(userData, '/Users/a', '')).toBe(userData);
     expect(terminalMeetingDirectory('/data', '/Users/a')).toBe('/data');
   });
+});
+
+test('a custom preview cannot use application updates even with upstream metadata present', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-preview-'));
+  try {
+    writeFileSync(join(dir, 'app-update.yml'), 'provider: generic');
+    expect(updateConfigPresent(dir)).toBe(true);
+    writeFileSync(join(dir, 'custom-studio-preview.json'), '{}');
+    expect(updateConfigPresent(dir)).toBe(false);
+    expect(applicationUpdatesUnsupportedReason(true, 'direct', false, () => updateConfigPresent(dir), true)).toBe('no-update-config');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

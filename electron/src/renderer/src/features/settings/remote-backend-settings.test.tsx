@@ -93,3 +93,16 @@ it('always leaves a saved remote connection with a local recovery action', async
   await waitFor(() => expect(mock.useLocal).toHaveBeenCalledOnce());
   expect(mock.reload).toHaveBeenCalledOnce();
 });
+
+it('keeps a failed switch to local recoverable without reloading or leaking the error', async () => {
+  mock.useLocal.mockRejectedValueOnce(new Error('private diagnostic'));
+  mock.useLocal.mockResolvedValueOnce({ remote: false, url: 'http://127.0.0.1:3900' });
+  renderSettings(true);
+  const button = await screen.findByRole('button', { name: 'settings.remote_backend_use_local' });
+  fireEvent.click(button);
+  expect(await screen.findByRole('alert')).toHaveTextContent('settings.remote_backend_error_network');
+  expect(screen.queryByText('private diagnostic')).toBeNull();
+  expect(mock.reload).not.toHaveBeenCalled();
+  fireEvent.click(button);
+  await waitFor(() => expect(mock.reload).toHaveBeenCalledOnce());
+});

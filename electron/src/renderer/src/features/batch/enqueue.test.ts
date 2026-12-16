@@ -15,3 +15,12 @@ it('retains only failed files and sends the selected languages and voice', async
   expect(body.get('preserve_bg')).toBe('false');
   expect(apiJson).toHaveBeenCalledTimes(3);
 });
+
+it('reports completed upload attempts including failed files in order', async () => {
+  vi.mocked(apiJson).mockReset();
+  const files = ['one', 'two', 'three'].map((name) => new File(['video'], name + '.mp4'));
+  vi.mocked(apiJson).mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('fixture')).mockResolvedValueOnce({});
+  const progress = vi.fn();
+  expect(await enqueueVideos(files, ['es'], '', true, undefined, progress)).toEqual([files[1]]);
+  expect(progress.mock.calls).toEqual([[1, 3], [2, 3], [3, 3]]);
+});

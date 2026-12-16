@@ -6,6 +6,7 @@ import { getBridge } from './bridge';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
 import { Button, buttonVariants } from './ui/button';
 import { saveExport } from '@/lib/export-history';
+import { saveLocalFile } from '@/lib/local-export';
 import { cn } from '@/lib/utils';
 
 /**
@@ -15,6 +16,7 @@ import { cn } from '@/lib/utils';
  */
 export function SaveAudioButton({
   url,
+  blob,
   mp3Url,
   suggestedName,
   disabled = false,
@@ -22,6 +24,8 @@ export function SaveAudioButton({
   label,
 }: {
   url?: string;
+  /** In-memory WAV fallback when no persistent backend path exists. */
+  blob?: Blob;
   /** When set, a format menu beside the button also offers an MP3 export. */
   mp3Url?: string;
   suggestedName: string;
@@ -36,12 +40,12 @@ export function SaveAudioButton({
   const bridge = getBridge();
 
   const save = async (target = url, name = suggestedName) => {
-    if (!target) return;
+    if (!target && !blob) return;
     setSaving(true);
     try {
-      const saved = await saveExport(target, name);
+      const saved = target ? await saveExport(target, name) : await saveLocalFile(blob!, name);
       if (!saved) return;
-      if (!saved.canceled && saved.path) {
+      if (!saved.canceled && 'path' in saved && saved.path) {
         const path = saved.path;
         toast.success(t('clone.saved_to', { path }), {
           action: bridge
@@ -64,7 +68,7 @@ export function SaveAudioButton({
     }
   };
 
-  const off = disabled || saving || !url;
+  const off = disabled || saving || (!url && !blob);
   const actionLabel = label ?? t('clone.download');
   const button = (
     <Button
@@ -79,7 +83,7 @@ export function SaveAudioButton({
       {iconOnly ? null : actionLabel}
     </Button>
   );
-  if (!mp3Url) return button;
+  if (!mp3Url || !url) return button;
 
   const choose = (target: string, name: string) => {
     setMenuOpen(false);

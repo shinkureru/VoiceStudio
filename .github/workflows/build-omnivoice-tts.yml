@@ -47,6 +47,10 @@ on:
         description: "Build only the platforms the desktop installers ship"
         type: boolean
         default: false
+      windows_only:
+        description: "Build only Windows x64 runtime for a preview installer"
+        type: boolean
+        default: false
       retention_days:
         description: "Days to keep the runtime artifacts (0 keeps the repository default)"
         type: number
@@ -76,7 +80,9 @@ jobs:
         platform: [linux-x86_64, linux-aarch64, windows-x86_64, darwin-arm64]
         # The installers ship no Linux ARM64 build, so desktop calls skip it.
         exclude:
-          - platform: ${{ inputs.desktop && 'linux-aarch64' || 'none' }}
+          - platform: ${{ (inputs.desktop || inputs.windows_only) && 'linux-aarch64' || 'none' }}
+          - platform: ${{ inputs.windows_only && 'linux-x86_64' || 'none' }}
+          - platform: ${{ inputs.windows_only && 'darwin-arm64' || 'none' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -112,12 +112,17 @@ export function SharingSettings() {
   const [tailscaleClicked, setTailscaleUrl] = useState<string | null>(null);
   const tailscaleUrl = tailscaleClicked ?? tailscale.data?.serving_url ?? '';
   const [tailscaleNote, setTailscaleNote] = useState('');
-  const [qrCodes, setQrCodes] = useState<Record<string, string>>({});
+  const [qrSnapshot, setQrSnapshot] = useState<{
+    state: NetworkState;
+    codes: Record<string, string>;
+  } | null>(null);
+  // Never display a code from a previous PIN, port or address snapshot.
+  const qrCodes = qrSnapshot?.state === network.data ? qrSnapshot?.codes : undefined;
 
   useEffect(() => {
     const state = network.data;
     if (!state?.enabled || !state.pin || !state.share_port) {
-      setQrCodes({});
+      setQrSnapshot(null);
       return;
     }
     let active = true;
@@ -131,10 +136,10 @@ export function SharingSettings() {
       ),
     )
       .then((entries) => {
-        if (active) setQrCodes(Object.fromEntries(entries));
+        if (active) setQrSnapshot({ state, codes: Object.fromEntries(entries) });
       })
       .catch(() => {
-        if (active) setQrCodes({});
+        if (active) setQrSnapshot(null);
       });
     return () => {
       active = false;
@@ -264,7 +269,11 @@ export function SharingSettings() {
               </div>
             </div>
           ) : (
-            <Button size="sm" disabled={network.isPending} onClick={() => setConfirming(true)}>
+            <Button
+              size="sm"
+              disabled={network.isPending || network.isError}
+              onClick={() => setConfirming(true)}
+            >
               <WifiIcon aria-hidden="true" />
               {t('network.share_on_network')}
             </Button>
@@ -300,9 +309,9 @@ export function SharingSettings() {
                       <ExternalAction url={url} label={t('network.open_in_browser')} />
                     </div>
                   </div>
-                  {qrCodes[address] && (
+                  {qrCodes?.[address] && (
                     <img
-                      src={qrCodes[address]}
+                      src={qrCodes?.[address]}
                       alt={t('network.qr_alt', { ip: address })}
                       className="mx-auto mt-3 size-28 rounded-lg bg-white p-1"
                     />
@@ -370,9 +379,14 @@ export function SharingSettings() {
           </div>
         )}
         {(network.isError || networkError) && (
-          <p role="alert" className="px-4 py-3 text-sm text-destructive">
-            {networkError || t('common.error')}
-          </p>
+          <div role="alert" data-testid="lan-sharing-error" className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm text-destructive">
+            <span>{networkError || t('common.error')}</span>
+            {network.isError && (
+              <Button size="sm" variant="outline" disabled={network.isFetching} onClick={() => void network.refetch()}>
+                {t('common.retry')}
+              </Button>
+            )}
+          </div>
         )}
         <SharingAutoEnableRow kind="lan" />
       </SettingsSection>
@@ -383,7 +397,9 @@ export function SharingSettings() {
         <SettingsRow
           id="sharing-tailscale"
           title={
-            tailscale.data?.installed
+            tailscale.isError
+              ? t('common.error')
+              : tailscale.data?.installed
               ? tailscale.data.running
                 ? t('sharing.tailscale_running')
                 : t('sharing.tailscale_not_logged_in')
@@ -396,6 +412,15 @@ export function SharingSettings() {
               className="size-4 animate-spin text-muted-foreground"
               aria-label={t('common.loading')}
             />
+          ) : tailscale.isError ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={tailscale.isFetching}
+              onClick={() => void tailscale.refetch()}
+            >
+              {t('common.retry')}
+            </Button>
           ) : tailscale.data?.installed ? (
             tailscaleUrl ? (
               <Button
@@ -407,7 +432,7 @@ export function SharingSettings() {
                 {t('sharing.tailscale_disable_btn')}
               </Button>
             ) : (
-              <Button size="sm" disabled={tailscaleBusy} onClick={enableTailscale}>
+              <Button size="sm" disabled={tailscaleBusy || !tailscale.data.running} onClick={enableTailscale}>
                 {t('sharing.tailscale_enable_btn')}
               </Button>
             )

@@ -1,4 +1,5 @@
-import { useId, useRef, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { toast } from 'sonner';
 import { AudioWaveformIcon, CheckIcon, ChevronDownIcon, RotateCcwIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
@@ -13,7 +14,8 @@ import {
   effectiveSamplingSteps,
   samplingStepRange,
 } from '@/lib/audio/quality';
-import { resetAudioQuality, setCloneSetting, useCloneSettings } from '@/lib/store/clone-settings';
+import { patchCloneSettings, resetAudioQuality, setCloneSetting, useCloneSettings } from '@/lib/store/clone-settings';
+import { readQualityPreset, writeQualityPreset, qualityValuesForEngine, type QualityPreset } from './quality-preset';
 import { restoreBestQuality } from '@/lib/store/quality-offer';
 import { cn } from '@/lib/utils';
 
@@ -44,6 +46,12 @@ export function QualityControls({
   const bestSteps = bestSamplingSteps(activeTts?.id);
   const faster = belowBestQuality(settings.steps, activeTts?.id);
   const mastering = settings.effectPreset === 'broadcast';
+  const [preset, setPreset] = useState(readQualityPreset);
+  const compatiblePreset = qualityValuesForEngine(preset, activeTts?.id);
+  const storePreset = (next: QualityPreset | null) => {
+    if (!writeQualityPreset(next)) { toast.error(t('common.error')); return; }
+    setPreset(next);
+  };
 
   const choose = (index: number) => {
     const next = (index + precisions.length) % precisions.length;
@@ -67,7 +75,7 @@ export function QualityControls({
   };
 
   return (
-    <Popover>
+    <Popover onOpenChange={(open) => { if (open) setPreset(readQualityPreset()); }}>
       <PopoverTrigger
         aria-label={`${t('cloneQuality.title')}: ${t(`cloneQuality.preset${bits}`)}${
           faster ? ` · ${t('cloneQuality.faster')}` : ''
@@ -161,6 +169,34 @@ export function QualityControls({
             {estimatedSize
               ? t('cloneQuality.size', { size: estimatedSize })
               : t('cloneQuality.sizeUnknown')}
+          </p>
+        </div>
+
+        <div className="border-t border-border/50 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium">{t('batch.presets')}</span>
+            <div className="flex flex-wrap gap-1">
+              <Button size="xs" variant="outline" disabled={disabled || !activeTts?.id}
+                onClick={() => {
+                  if (!activeTts?.id) return;
+                  storePreset({ engineId: activeTts.id, wavBits: bits,
+                    steps: stepRange && settings.steps !== null ? Math.round(steps) : null,
+                    effectPreset: settings.effectPreset });
+                }}>
+                {t('common.save')}
+              </Button>
+              <Button size="xs" variant="ghost" disabled={disabled || !compatiblePreset}
+                onClick={() => { if (compatiblePreset) patchCloneSettings(compatiblePreset); }}>
+                {t('common.open')}
+              </Button>
+              <Button size="xs" variant="ghost" disabled={disabled || !preset}
+                onClick={() => storePreset(null)}>
+                {t('common.clear')}
+              </Button>
+            </div>
+          </div>
+          <p className="mt-1 break-all text-[11px] text-muted-foreground">
+            {preset ? `${preset.engineId} · ${t(`cloneQuality.bits${preset.wavBits}`)}` : t('common.not_set')}
           </p>
         </div>
 

@@ -6,10 +6,12 @@ export async function enqueueVideos(
   voice: string,
   preserve: boolean,
   onFailure?: (file: File, error: unknown) => void,
+  onProgress?: (completed: number, total: number) => void,
 ) {
   const finishActivity = beginAppActivity('batch');
   const failed: File[] = [];
   try {
+    let completed = 0;
     for (const file of files) {
       const body = new FormData();
       body.set('video', file);
@@ -21,6 +23,8 @@ export async function enqueueVideos(
       } catch (error) {
         failed.push(file);
         onFailure?.(file, error);
+      } finally {
+        onProgress?.(++completed, files.length);
       }
     }
     return failed;

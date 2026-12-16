@@ -40,6 +40,7 @@ export function OutputPanel() {
           <div className="flex shrink-0 items-center gap-1">
             <SaveAudioButton
               url={result.audioPath ? audioUrl(result.audioPath) : undefined}
+              blob={result.audioPath ? undefined : result.blob}
               mp3Url={result.audioPath ? audioMp3Url(result.audioPath) : undefined}
               suggestedName={`voicestudio-${result.id ?? stamp}.wav`}
             />
@@ -59,7 +60,7 @@ export function OutputPanel() {
         </div>
         {result && objectUrl ? (
           <>
-            <WaveformPlayer key={objectUrl} src={playbackUrl} source="output" height={36} />
+            <WaveformPlayer key={objectUrl} src={playbackUrl} source="output" height={36} durationHint={result.durationSeconds ?? undefined} />
             {/* One quiet line: length, render time, sample rate; full file facts on hover. */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               <span className="tabular-nums">

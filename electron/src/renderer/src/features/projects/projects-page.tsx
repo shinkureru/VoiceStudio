@@ -32,7 +32,7 @@ import { useDubSession } from '../dub/dub-session';
 import { useHasStagedDubInputs } from '../dub/dub-input-selection';
 import { timestamp } from './project-format';
 import { renderRecipe, type RenderRecord } from './render-details';
-import { LIBRARY_KINDS, countByFilter, matchesFilter, type Filter } from './library-filter';
+import { LIBRARY_KINDS, countByFilter, matchesFilter, matchesLibrarySearch, type Filter } from './library-filter';
 import { ProjectsToolbar } from './projects-toolbar';
 import { ProjectLibraryRows } from './project-library-rows';
 import { ProjectsDeleteDialog } from './projects-delete-dialog';
@@ -220,11 +220,10 @@ export function ProjectsPage() {
   ]);
 
   const counts = useMemo(() => countByFilter(rows.map((row) => row.kind)), [rows]);
-  const visible = rows.filter((row) => {
-    if (!matchesFilter(row.kind, filter)) return false;
-    const term = search.trim().toLocaleLowerCase();
-    return !term || `${row.name} ${row.subtitle}`.toLocaleLowerCase().includes(term);
-  });
+  const visible = useMemo(
+    () => rows.filter((row) => matchesFilter(row.kind, filter) && matchesLibrarySearch(row, search)),
+    [rows, filter, search],
+  );
   const selectedRows = visible.filter((row) => selected.has(row.key));
   const filterItems: {
     id: Filter;

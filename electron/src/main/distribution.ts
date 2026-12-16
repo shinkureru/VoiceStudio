@@ -45,6 +45,9 @@ export type UpdateUnsupportedReason =
 export function updateConfigPresent(
   resourcesPath: string | undefined = process.resourcesPath,
 ): boolean {
+  // A fork preview deliberately retains the upstream package metadata for
+  // packaging checks, but must never consume the upstream application update.
+  if (resourcesPath && existsSync(join(resourcesPath, 'custom-studio-preview.json'))) return false;
   return !resourcesPath || existsSync(join(resourcesPath, 'app-update.yml'));
 }
 
