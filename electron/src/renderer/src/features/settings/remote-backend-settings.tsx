@@ -36,6 +36,7 @@ export function RemoteBackendSettings({
   const [apiKey, setApiKey] = useState('');
   const [probe, setProbe] = useState<Probe | null>(null);
   const [busy, setBusy] = useState<'test' | 'save' | 'local' | null>(null);
+  const [localError, setLocalError] = useState(false);
 
   useEffect(() => {
     if (!dirty.current && connection.data?.remote) setUrl(connection.data.url);
@@ -76,9 +77,14 @@ export function RemoteBackendSettings({
   const useLocal = async () => {
     if (!bridge || busy) return;
     setBusy('local');
+    setLocalError(false);
+    setProbe(null);
+    setApiKey('');
     try {
       await bridge.backend.useLocal();
       reload();
+    } catch {
+      setLocalError(true);
     } finally {
       setBusy(null);
     }
@@ -99,6 +105,17 @@ export function RemoteBackendSettings({
     : undefined;
   return (
     <SettingsSection icon={ServerCogIcon} title={t('settings.remote_backend_title')}>
+      {connection.isError && (
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-sm" role="alert">
+          <span>{t('common.error')}</span>
+          <Button size="sm" variant="outline" disabled={connection.isFetching || Boolean(busy)} onClick={() => void connection.refetch()}>
+            {t('common.retry')}
+          </Button>
+        </div>
+      )}
+      {localError && (
+        <p className="px-4 py-2 text-sm text-destructive" role="alert">{t('settings.remote_backend_error_network')}</p>
+      )}
       <SettingsRow
         className={fieldLayout}
         id="remote-backend-url"
